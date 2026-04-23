@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>N-Back 훈련</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    .home-btn {
+      position: fixed;
+      top: 14px; left: 14px;
+      z-index: 100;
+      display: flex; align-items: center; gap: 5px;
+      padding: 7px 14px;
+      border-radius: 8px;
+      background: rgba(15,15,26,.85);
+      border: 1px solid #2a2a4a;
+      color: #aaa;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+      transition: border-color .15s, color .15s;
+    }
+    .home-btn:hover { border-color: #a78bfa; color: #a78bfa; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f0f1a;
+      color: #e0e0e0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      margin-bottom: 6px;
+      background: linear-gradient(135deg, #7c6ff7, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      color: #888;
+      font-size: 0.85rem;
+      margin-bottom: 28px;
+    }
+
+    /* Setup screen */
+    #setup {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      width: 100%;
+      max-width: 360px;
+    }
+
+    .setup-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      background: #1a1a2e;
+      border: 1px solid #2a2a4a;
+      border-radius: 12px;
+      padding: 14px 20px;
+    }
+
+    .setup-label { font-size: 0.95rem; color: #ccc; }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .stepper button {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      border: 1px solid #444;
+      background: #2a2a4a;
+      color: #fff;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .stepper button:hover { background: #7c6ff7; border-color: #7c6ff7; }
+    .stepper span { font-size: 1.2rem; font-weight: 700; min-width: 24px; text-align: center; }
+
+    .toggle-btn {
+      background: #2a2a4a;
+      border: 1px solid #444;
+      border-radius: 8px;
+      padding: 6px 16px;
+      color: #aaa;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .toggle-btn.on {
+      background: #7c6ff7;
+      border-color: #7c6ff7;
+      color: #fff;
+    }
+
+    .start-btn {
+      width: 100%;
+      padding: 16px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #7c6ff7, #a78bfa);
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: opacity 0.15s, transform 0.1s;
+      margin-top: 8px;
+    }
+
+    .start-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+    .start-btn:active { transform: translateY(0); }
+
+    /* Game screen */
+    #game { display: none; flex-direction: column; align-items: center; gap: 20px; width: 100%; max-width: 420px; }
+
+    .info-bar {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      font-size: 0.9rem;
+      color: #aaa;
+    }
+
+    .info-bar span { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .info-bar strong { font-size: 1.3rem; color: #fff; }
+
+    .n-label {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #a78bfa;
+      letter-spacing: 2px;
+    }
+
+    /* Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding: 18px;
+      background: #1a1a2e;
+      border-radius: 16px;
+      border: 1px solid #2a2a4a;
+    }
+
+    .cell {
+      width: 90px; height: 90px;
+      border-radius: 10px;
+      background: #252540;
+      border: 2px solid #33335a;
+      transition: background 0.08s, border-color 0.08s;
+    }
+
+    .cell.active {
+      background: #7c6ff7;
+      border-color: #a78bfa;
+      box-shadow: 0 0 24px rgba(124,111,247,0.5);
+    }
+
+    /* Letter display */
+    .letter-display {
+      font-size: 3rem;
+      font-weight: 900;
+      color: #4ade80;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: 4px;
+      text-shadow: 0 0 20px rgba(74,222,128,0.4);
+      transition: opacity 0.1s;
+    }
+
+    .letter-display.hidden { opacity: 0; }
+
+    /* Response buttons */
+    .buttons {
+      display: flex;
+      gap: 16px;
+      width: 100%;
+    }
+
+    .resp-btn {
+      flex: 1;
+      padding: 16px 8px;
+      border-radius: 12px;
+      border: 2px solid #333;
+      background: #1a1a2e;
+      color: #ccc;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .resp-btn .key {
+      font-size: 0.75rem;
+      color: #666;
+      background: #252540;
+      border-radius: 4px;
+      padding: 2px 7px;
+    }
+
+    .resp-btn:hover { border-color: #7c6ff7; color: #fff; }
+    .resp-btn:active, .resp-btn.pressed { background: #7c6ff7; border-color: #a78bfa; color: #fff; }
+
+    .resp-btn.correct { border-color: #4ade80; background: rgba(74,222,128,0.15); color: #4ade80; }
+    .resp-btn.wrong   { border-color: #f87171; background: rgba(248,113,113,0.15); color: #f87171; }
+
+    /* Feedback flash */
+    .feedback {
+      font-size: 1rem;
+      font-weight: 700;
+      height: 24px;
+      letter-spacing: 1px;
+    }
+
+    .feedback.hit   { color: #4ade80; }
+    .feedback.miss  { color: #f87171; }
+    .feedback.fa    { color: #fb923c; }
+
+    /* Progress */
+    .progress-wrap { width: 100%; height: 6px; background: #252540; border-radius: 4px; overflow: hidden; }
+    .progress-bar  { height: 100%; background: linear-gradient(90deg, #7c6ff7, #a78bfa); border-radius: 4px; transition: width 0.3s; }
+
+    .stop-btn {
+      background: none;
+      border: 1px solid #444;
+      border-radius: 8px;
+      color: #888;
+      font-size: 0.8rem;
+      padding: 6px 14px;
+      cursor: pointer;
+    }
+
+    .stop-btn:hover { border-color: #f87171; color: #f87171; }
+
+    /* Result screen */
+    #result { display: none; flex-direction: column; align-items: center; gap: 18px; width: 100%; max-width: 360px; }
+
+    .result-card {
+      width: 100%;
+      background: #1a1a2e;
+      border: 1px solid #2a2a4a;
+      border-radius: 16px;
+      padding: 24px;
+    }
+
+    .result-card h2 { text-align: center; margin-bottom: 20px; font-size: 1.3rem; color: #a78bfa; }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #22224a;
+      font-size: 0.9rem;
+    }
+
+    .stat-row:last-child { border-bottom: none; }
+    .stat-row .val { font-weight: 700; color: #fff; }
+    .stat-row .val.good { color: #4ade80; }
+    .stat-row .val.bad  { color: #f87171; }
+
+    .big-score {
+      text-align: center;
+      font-size: 4rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, #7c6ff7, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin: 12px 0;
+    }
+
+    .score-label { text-align: center; color: #888; font-size: 0.85rem; }
+
+    .retry-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #7c6ff7, #a78bfa);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .retry-btn:hover { opacity: 0.9; }
+
+    @media (max-width: 400px) {
+      .cell { width: 72px; height: 72px; }
+    }
+  </style>
+</head>
+<body>
+
+<a href="index.html" class="home-btn">← 홈</a>
+
+<h1>N-BACK</h1>
+<p class="subtitle">작업 기억 훈련 게임</p>
+
+<!-- Setup -->
+<div id="setup">
+  <div class="setup-row">
+    <span class="setup-label">N 레벨</span>
+    <div class="stepper">
+      <button id="nDown">−</button>
+      <span id="nVal">2</span>
+      <button id="nUp">+</button>
+    </div>
+  </div>
+
+  <div class="setup-row">
+    <span class="setup-label">라운드 수</span>
+    <div class="stepper">
+      <button id="rDown">−</button>
+      <span id="rVal">20</span>
+      <button id="rUp">+</button>
+    </div>
+  </div>
+
+  <div class="setup-row">
+    <span class="setup-label">듀얼 모드 (위치 + 문자)</span>
+    <button class="toggle-btn" id="dualToggle">OFF</button>
+  </div>
+
+  <div class="setup-row">
+    <span class="setup-label">자극 간격</span>
+    <div class="stepper">
+      <button id="iDown">−</button>
+      <span id="iVal">3s</span>
+      <button id="iUp">+</button>
+    </div>
+  </div>
+
+  <button class="start-btn" id="startBtn">게임 시작</button>
+</div>
+
+<!-- Game -->
+<div id="game">
+  <div class="info-bar">
+    <span><div class="n-label" id="gameN">2-Back</div></span>
+    <span>라운드<strong id="trialNum">0 / 20</strong></span>
+    <span>점수<strong id="scoreDisplay">0</strong></span>
+  </div>
+
+  <div class="progress-wrap"><div class="progress-bar" id="progressBar" style="width:0%"></div></div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="letter-display hidden" id="letterDisplay">A</div>
+
+  <div class="feedback" id="feedback"></div>
+
+  <div class="buttons" id="buttons">
+    <button class="resp-btn" id="posBtn" onclick="respond('pos')">
+      위치 일치
+      <span class="key">A</span>
+    </button>
+    <button class="resp-btn" id="letBtn" onclick="respond('let')" style="display:none">
+      문자 일치
+      <span class="key">L</span>
+    </button>
+  </div>
+
+  <button class="stop-btn" onclick="stopGame()">종료</button>
+</div>
+
+<!-- Result -->
+<div id="result">
+  <div class="result-card">
+    <h2>결과</h2>
+    <div class="big-score" id="finalScore">0%</div>
+    <div class="score-label" id="scoreLabel">정확도</div>
+
+    <div class="stat-row"><span>정답 (Hit)</span><span class="val good" id="rHits">0</span></div>
+    <div class="stat-row"><span>누락 (Miss)</span><span class="val bad" id="rMiss">0</span></div>
+    <div class="stat-row"><span>오반응 (False Alarm)</span><span class="val bad" id="rFA">0</span></div>
+    <div class="stat-row"><span>정기각 (Correct Reject)</span><span class="val good" id="rCR">0</span></div>
+    <div class="stat-row" id="letStatRow" style="display:none"><span>문자 정확도</span><span class="val" id="rLetAcc">0%</span></div>
+  </div>
+
+  <button class="retry-btn" onclick="goSetup()">다시 하기</button>
+</div>
+
+<script>
+  // ── Config ──────────────────────────────────────────
+  let N = 2, ROUNDS = 20, DUAL = false, INTERVAL = 3000;
+  const SHOW_TIME = 500;
+  const LETTERS = 'BCDFGHJKLMNPQRSTVWXYZ'.split('');
+
+  // ── State ────────────────────────────────────────────
+  let sequence = [], letterSeq = [];
+  let trial = 0;
+  let posResponded = false, letResponded = false;
+  let posHits = 0, posMiss = 0, posFA = 0, posCR = 0;
+  let letHits = 0, letMiss = 0, letFA = 0, letCR = 0;
+  let score = 0;
+  let trialTimer = null, hideTimer = null;
+
+  // ── Setup controls ───────────────────────────────────
+  const nValEl   = document.getElementById('nVal');
+  const rValEl   = document.getElementById('rVal');
+  const iValEl   = document.getElementById('iVal');
+  const dualBtn  = document.getElementById('dualToggle');
+
+  const INTERVALS = [1500, 2000, 3000, 4000, 5000];
+  let intervalIdx = 2;
+
+  document.getElementById('nDown').onclick = () => { if(N > 1) nValEl.textContent = --N; };
+  document.getElementById('nUp').onclick   = () => { if(N < 8) nValEl.textContent = ++N; };
+  document.getElementById('rDown').onclick = () => { if(ROUNDS > 10) rValEl.textContent = ROUNDS -= 5; };
+  document.getElementById('rUp').onclick   = () => { if(ROUNDS < 60) rValEl.textContent = ROUNDS += 5; };
+  document.getElementById('iDown').onclick = () => { if(intervalIdx > 0) iValEl.textContent = (INTERVALS[--intervalIdx]/1000)+'s'; };
+  document.getElementById('iUp').onclick   = () => { if(intervalIdx < INTERVALS.length-1) iValEl.textContent = (INTERVALS[++intervalIdx]/1000)+'s'; };
+
+  dualBtn.onclick = () => { DUAL = !DUAL; dualBtn.textContent = DUAL ? 'ON' : 'OFF'; dualBtn.classList.toggle('on', DUAL); };
+
+  // ── Grid build ───────────────────────────────────────
+  function buildGrid() {
+    const grid = document.getElementById('grid');
+    grid.innerHTML = '';
+    for (let i = 0; i < 9; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.id = 'c' + i;
+      grid.appendChild(cell);
+    }
+  }
+
+  // ── Game flow ────────────────────────────────────────
+  document.getElementById('startBtn').onclick = startGame;
+
+  function startGame() {
+    INTERVAL = INTERVALS[intervalIdx];
+    sequence = [];
+    letterSeq = [];
+    trial = 0;
+    score = 0;
+    posHits = posMiss = posFA = posCR = 0;
+    letHits = letMiss = letFA = letCR = 0;
+
+    document.getElementById('setup').style.display = 'none';
+    document.getElementById('result').style.display = 'none';
+    const gameEl = document.getElementById('game');
+    gameEl.style.display = 'flex';
+
+    document.getElementById('gameN').textContent = N + '-Back';
+    document.getElementById('scoreDisplay').textContent = '0';
+    document.getElementById('trialNum').textContent = '0 / ' + ROUNDS;
+    document.getElementById('letBtn').style.display = DUAL ? 'flex' : 'none';
+    document.getElementById('letterDisplay').classList.toggle('hidden', !DUAL);
+
+    buildGrid();
+    nextTrial();
+  }
+
+  function nextTrial() {
+    if (trial >= ROUNDS) { endGame(); return; }
+
+    // Score previous trial's non-response (miss / correct reject)
+    if (trial >= N) {
+      const posMismatch = sequence[trial - N] !== sequence[trial - N]; // will evaluate below
+      evaluateNonResponse();
+    }
+
+    // Generate stimulus
+    const pos = Math.floor(Math.random() * 9);
+    const letter = LETTERS[Math.floor(Math.random() * LETTERS.length)];
+
+    // Force match ~30% of the time (only after N trials)
+    let finalPos = pos, finalLetter = letter;
+    if (trial >= N) {
+      if (Math.random() < 0.3) finalPos = sequence[trial - N];
+      if (DUAL && Math.random() < 0.3) finalLetter = letterSeq[trial - N];
+    }
+
+    sequence.push(finalPos);
+    letterSeq.push(finalLetter);
+
+    posResponded = false;
+    letResponded = false;
+
+    // Show stimulus
+    document.getElementById('c' + finalPos).classList.add('active');
+    if (DUAL) {
+      const ld = document.getElementById('letterDisplay');
+      ld.textContent = finalLetter;
+      ld.classList.remove('hidden');
+    }
+
+    clearFeedback();
+
+    hideTimer = setTimeout(() => {
+      document.getElementById('c' + finalPos).classList.remove('active');
+      if (DUAL) document.getElementById('letterDisplay').classList.add('hidden');
+    }, SHOW_TIME);
+
+    trial++;
+    updateUI();
+
+    trialTimer = setTimeout(nextTrial, INTERVAL);
+  }
+
+  function evaluateNonResponse() {
+    // Called at start of next trial to score silence on previous trial
+    const prev = trial - 1;
+    if (prev < N) return;
+
+    const posMatch = sequence[prev - N] === sequence[prev];
+    const letMatch = DUAL && (letterSeq[prev - N] === letterSeq[prev]);
+
+    // Position
+    if (!posResponded) {
+      if (posMatch) posMiss++;
+      else          posCR++;
+    }
+
+    // Letter
+    if (DUAL && !letResponded) {
+      if (letMatch) letMiss++;
+      else          letCR++;
+    }
+  }
+
+  function respond(type) {
+    if (trial <= N) return; // still in warmup
+    const prev = trial - 1;
+    const posMatch = sequence[prev - N] === sequence[prev];
+    const letMatch = DUAL && (letterSeq[prev - N] === letterSeq[prev]);
+
+    if (type === 'pos') {
+      if (posResponded) return;
+      posResponded = true;
+      if (posMatch) {
+        posHits++; score += 2;
+        flashBtn('posBtn', 'correct');
+        showFeedback('hit', '✓ 위치 정답!');
+      } else {
+        posFA++;
+        flashBtn('posBtn', 'wrong');
+        showFeedback('fa', '✗ 오반응');
+      }
+    }
+
+    if (type === 'let') {
+      if (!DUAL || letResponded) return;
+      letResponded = true;
+      if (letMatch) {
+        letHits++; score += 2;
+        flashBtn('letBtn', 'correct');
+        showFeedback('hit', '✓ 문자 정답!');
+      } else {
+        letFA++;
+        flashBtn('letBtn', 'wrong');
+        showFeedback('fa', '✗ 오반응');
+      }
+    }
+
+    document.getElementById('scoreDisplay').textContent = score;
+  }
+
+  function flashBtn(id, cls) {
+    const btn = document.getElementById(id);
+    btn.classList.add(cls);
+    setTimeout(() => btn.classList.remove(cls), 400);
+  }
+
+  function showFeedback(type, msg) {
+    const el = document.getElementById('feedback');
+    el.textContent = msg;
+    el.className = 'feedback ' + type;
+  }
+
+  function clearFeedback() {
+    const el = document.getElementById('feedback');
+    el.textContent = '';
+    el.className = 'feedback';
+  }
+
+  function updateUI() {
+    document.getElementById('trialNum').textContent = trial + ' / ' + ROUNDS;
+    document.getElementById('progressBar').style.width = (trial / ROUNDS * 100) + '%';
+  }
+
+  function stopGame() {
+    clearTimeout(trialTimer);
+    clearTimeout(hideTimer);
+    goSetup();
+  }
+
+  function endGame() {
+    // Score the very last trial
+    evaluateNonResponse();
+
+    clearTimeout(trialTimer);
+    clearTimeout(hideTimer);
+
+    document.getElementById('game').style.display = 'none';
+
+    // Calculate accuracy
+    const posTotal = posHits + posMiss + posFA + posCR;
+    const posCorrect = posHits + posCR;
+    const posAcc = posTotal ? Math.round(posCorrect / posTotal * 100) : 0;
+
+    const letTotal = letHits + letMiss + letFA + letCR;
+    const letCorrect = letHits + letCR;
+    const letAcc = letTotal ? Math.round(letCorrect / letTotal * 100) : 0;
+
+    document.getElementById('finalScore').textContent = posAcc + '%';
+    document.getElementById('scoreLabel').textContent = DUAL ? '위치 정확도' : '정확도';
+    document.getElementById('rHits').textContent = posHits;
+    document.getElementById('rMiss').textContent = posMiss;
+    document.getElementById('rFA').textContent  = posFA;
+    document.getElementById('rCR').textContent  = posCR;
+
+    if (DUAL) {
+      document.getElementById('letStatRow').style.display = 'flex';
+      document.getElementById('rLetAcc').textContent = letAcc + '%';
+      document.getElementById('rLetAcc').className = 'val ' + (letAcc >= 70 ? 'good' : 'bad');
+    } else {
+      document.getElementById('letStatRow').style.display = 'none';
+    }
+
+    document.getElementById('result').style.display = 'flex';
+  }
+
+  function goSetup() {
+    document.getElementById('game').style.display = 'none';
+    document.getElementById('result').style.display = 'none';
+    document.getElementById('setup').style.display = 'flex';
+  }
+
+  // ── Keyboard controls ────────────────────────────────
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'a' || e.key === 'A') respond('pos');
+    if (e.key === 'l' || e.key === 'L') respond('let');
+  });
+</script>
+</body>
+</html>

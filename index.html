@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Brain Games — 두뇌 게임 모음</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:     #0f0f1a;
+      --bg2:    #15152a;
+      --bg3:    #1c1c38;
+      --border: #232348;
+      --text:   #e2e2f0;
+      --muted:  #6b6b8a;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    /* ── Nav ── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 6%;
+      height: 60px;
+      background: rgba(15,15,26,.9);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo {
+      font-size: 1rem;
+      font-weight: 900;
+      letter-spacing: 3px;
+      background: linear-gradient(135deg, #60a5fa, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-tag {
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 600;
+      letter-spacing: .3px;
+    }
+
+    /* ── Hero ── */
+    .hero {
+      text-align: center;
+      padding: 60px 20px 44px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      width: 700px; height: 300px;
+      top: -80px; left: 50%; transform: translateX(-50%);
+      background: radial-gradient(ellipse, rgba(96,165,250,.1) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(96,165,250,.07);
+      font-size: 0.72rem;
+      color: #60a5fa;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 900;
+      letter-spacing: -1px;
+      line-height: 1.1;
+      margin-bottom: 12px;
+    }
+
+    .hero h1 span {
+      background: linear-gradient(135deg, #60a5fa, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: clamp(.9rem, 2vw, 1.05rem);
+      max-width: 440px;
+      margin: 0 auto;
+    }
+
+    /* ── Game Grid ── */
+    .games-section {
+      flex: 1;
+      padding: 0 5% 64px;
+    }
+
+    .row-three {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .row-two {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+      max-width: calc(66.66% + 9px);
+      margin: 0 auto;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform .2s, border-color .2s, box-shadow .2s;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 18px 48px rgba(0,0,0,.5);
+    }
+
+    .card-bar { height: 4px; width: 100%; }
+    .bar-mine     { background: linear-gradient(90deg, #2563eb, #4f46e5); }
+    .bar-nback    { background: linear-gradient(90deg, #7c3aed, #a21caf); }
+    .bar-memory   { background: linear-gradient(90deg, #0891b2, #0d9488); }
+    .bar-snake    { background: linear-gradient(90deg, #16a34a, #15803d); }
+    .bar-reaction { background: linear-gradient(90deg, #ea580c, #dc2626); }
+
+    .card-body {
+      padding: 22px 22px 24px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Icon + header row */
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+
+    .card-icon {
+      font-size: 2rem;
+      line-height: 1;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .card-header-text { flex: 1; }
+
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 800;
+      letter-spacing: -.2px;
+      margin-bottom: 4px;
+    }
+
+    .card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .tag {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.64rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+      letter-spacing: .2px;
+    }
+
+    .t-blue   { background: rgba(96,165,250,.1);  border-color: rgba(96,165,250,.2);  color: #60a5fa; }
+    .t-purple { background: rgba(167,139,250,.1); border-color: rgba(167,139,250,.2); color: #a78bfa; }
+    .t-cyan   { background: rgba(34,211,238,.1);  border-color: rgba(34,211,238,.2);  color: #22d3ee; }
+    .t-green  { background: rgba(52,211,153,.1);  border-color: rgba(52,211,153,.2);  color: #34d399; }
+    .t-orange { background: rgba(251,146,60,.1);  border-color: rgba(251,146,60,.2);  color: #fb923c; }
+    .t-red    { background: rgba(248,113,113,.1); border-color: rgba(248,113,113,.2); color: #f87171; }
+
+    /* Description */
+    .card-desc {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.65;
+      margin-bottom: 14px;
+    }
+
+    /* How-to section */
+    .card-how {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .how-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 13px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: .4px;
+      text-transform: uppercase;
+      gap: 8px;
+    }
+
+    .how-toggle:hover { color: var(--text); }
+
+    .how-arrow {
+      font-size: 0.65rem;
+      transition: transform .2s;
+      flex-shrink: 0;
+    }
+
+    .card-how.open .how-arrow { transform: rotate(180deg); }
+
+    .how-body {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height .28s ease;
+    }
+
+    .card-how.open .how-body { max-height: 300px; }
+
+    .how-list {
+      list-style: none;
+      padding: 0 13px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .how-item {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .how-key {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      min-width: 80px;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-family: 'Courier New', monospace;
+      font-size: 0.72rem;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .how-action { color: #9090b0; }
+
+    /* Divider */
+    .card-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 0 0 16px;
+    }
+
+    /* Play button */
+    .play-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 11px 0;
+      border-radius: 10px;
+      border: none;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: .3px;
+      text-align: center;
+      transition: opacity .15s, transform .12s;
+      text-decoration: none;
+      margin-top: auto;
+    }
+
+    .play-btn:hover { opacity: .88; transform: translateY(-1px); }
+    .play-btn::after { content: '→'; font-size: 1rem; }
+
+    .btn-mine     { background: linear-gradient(135deg, #2563eb, #4f46e5); color: #fff; }
+    .btn-nback    { background: linear-gradient(135deg, #7c3aed, #a21caf); color: #fff; }
+    .btn-memory   { background: linear-gradient(135deg, #0891b2, #0d9488); color: #fff; }
+    .btn-snake    { background: linear-gradient(135deg, #16a34a, #15803d); color: #fff; }
+    .btn-reaction { background: linear-gradient(135deg, #ea580c, #dc2626); color: #fff; }
+
+    /* ── Footer ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 22px 6%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .footer-logo {
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      background: linear-gradient(135deg, #60a5fa, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .footer-copy { font-size: 0.72rem; color: var(--muted); }
+
+    /* ── Responsive ── */
+    @media (max-width: 820px) {
+      .row-three { grid-template-columns: repeat(2, 1fr); }
+      .row-two   { max-width: 100%; }
+    }
+
+    @media (max-width: 520px) {
+      .row-three, .row-two { grid-template-columns: 1fr; }
+      .row-two { max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav>
+  <div class="logo">BRAIN GAMES</div>
+  <div class="nav-right">
+    <span class="nav-tag">5가지 게임</span>
+    <span class="nav-tag">무료</span>
+  </div>
+</nav>
+
+<!-- Hero -->
+<div class="hero">
+  <div class="hero-eyebrow">두뇌 트레이닝 컬렉션</div>
+  <h1>당신의 뇌를<br><span>훈련</span>하세요</h1>
+  <p>설치 없이 브라우저에서 바로 즐기는 5가지 두뇌 게임</p>
+</div>
+
+<!-- Games -->
+<div class="games-section">
+
+  <!-- Row 1 -->
+  <div class="row-three">
+
+    <!-- 지뢰찾기 -->
+    <div class="card">
+      <div class="card-bar bar-mine"></div>
+      <div class="card-body">
+        <div class="card-header">
+          <span class="card-icon">💣</span>
+          <div class="card-header-text">
+            <div class="card-title">지뢰찾기</div>
+            <div class="card-tags">
+              <span class="tag t-blue">논리 추론</span>
+              <span class="tag t-cyan">공간 지각</span>
+              <span class="tag t-red">집중력</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-desc">
+          숫자는 인접한 8칸 안에 숨겨진 지뢰 수를 알려줍니다. 이 단서를 논리적으로 분석해 모든 안전한 칸을 열면 승리. 첫 클릭은 항상 안전하며, 초급부터 고급까지 4가지 난이도와 직접 크기·지뢰 수를 설정하는 사용자 모드를 제공합니다.
+        </div>
+
+        <div class="card-how" id="how-mine">
+          <button class="how-toggle" onclick="toggleHow('how-mine')">
+            조작법 <span class="how-arrow">▾</span>
+          </button>
+          <div class="how-body">
+            <ul class="how-list">
+              <li class="how-item">
+                <span class="how-key">좌클릭</span>
+                <span class="how-action">칸 열기</span>
+              </li>
+              <li class="how-item">
+                <span class="how-key">우클릭</span>
+                <span class="how-action">깃발 🚩 → ❓ → 빈칸 순환</span>
+              </li>
+              <li class="how-item">
+                <span class="how-key">더블클릭</span>
+                <span class="how-action">코드 — 깃발 수가 맞으면 주변 일괄 열기</span>
+              </li>
+              <li class="how-item">
+                <span class="how-key">휠 클릭</span>
+                <span class="how-action">코드 (더블클릭과 동일)</span>
+              </li>
+              <li class="how-item">
+                <span class="how-key"><kbd class="kbd">R</kbd></span>
+                <span class="how-action">재시작</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card-divider"></div>
+        <a href="minesweeper.html" class="play-btn btn-mine">지뢰찾기 플레이</a>
+      </div>
+    </div>
+
+    <!-- N-Back -->
+    <div class="card">
+      <div class="card-bar bar-nback"></div>
+      <div class="card-body">
+        <div class="card-header">
+          <span class="card-icon">🧠</span>
+          <div class="card-header-text">
+            <div class="card-title">N-Back 훈련</div>
+            <div class="card-tags">
+              <span class="tag t-purple">작업 기억</span>
+              <span class="tag t-blue">이중 주의</span>
+              <span class="tag t-green">인지 훈련</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-desc">
+          3×3 그리드에서 깜빡이는 위치가 N번 전과 같으면 반응하는 작업 기억 훈련. N 값이 높을수록 더 많은 기억 용량이 필요합니다. 듀얼 모드에서는 위치와 문자를 동시에 추적해 인지 부하를 극대화합니다. N 레벨 1~8, 라운드 수·자극 간격 자유 설정 가능.
+        </div>
+
+        <div class="card-how" id="how-nback">
+          <button class="how-toggle" onclick="toggleHow('how-nback')">
+            조작법 <span class="how-arrow">▾</span>
+          </button>
+          <div class="how-body">
+            <ul class="how-list">
+              <li class="how-item">
+                <span class="how-key"><kbd class="kbd">A</kbd></span>
+                <span class="how-action">현재 위치 = N번 전 위치일 때 클릭</span>
+              </li>
+              <li class="how-item">
+                <span class="how-key"><kbd class="kbd">L</kbd></span>
+                <span class="how-action">현재 문자 = N번 전 문자일 때 (듀얼 모드)</span>
+              </li>
+              <li class="how-item">
+                <span class="how-key">버튼 클릭</span>
+                <span class="how-action">키보드 대신 화면 버튼으로도 응답 가능</span>
+              </li>
+              <li class="how-item">
+                <span class="how-key">판정 기준</span>
+                <span class="how-action">정답(Hit) +2점 · 오반응(FA) 감점 없음</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card-divider"></div>
+        <a href="nback.html" class="play-btn btn-nback">N-Back 플레이</a>
+      </div>
+    </div>
+
+    <!-- 기억력 카드 -->
+    <div class="card">
+      <div class="card-bar bar-memory"></div>
+      <div class="card-body">
+        <div class="card-header">
+          <span class="card-icon">🃏</span>
+          <div class="card-header-text">
+            <div class="card-title">기억력 카드</div>
+            <div class="card-tags">
+              <span class="tag t-cyan">시각 기억</span>
+              <span class="tag t-blue">집중력</span>
+              <span class="tag t-green">패턴 인식</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-desc">
+          모든 카드가 뒤집혀 있는 상태에서 시작합니다. 두 장씩 뒤집어 같은 이모지 쌍을 찾으세요. 이전에 본 카드의 위치를 기억하는 것이 핵심. 쉬움(4×3), 보통(4×4), 어려움(6×5) 세 가지 난이도로 이동 횟수와 시간을 기록합니다.
+        </div>
+
+        <div class="card-how" id="how-memory">
+          <button class="how-toggle" onclick="toggleHow('how-memory')">
+            조작법 <span class="how-arrow">▾</span>
+          </button>
+          <div class="how-body">
+            <ul class="how-list">
+              <li class="how-item">
+                <span class="how-key">클릭</span>
+                <span class="how-action">카드 뒤집기 (한 번에 최대 2장)</span>
+              </li>
+              <li class="how-item">
+                <span class="how-key">불일치 시</span>
+                <span class="how-action">0.8초 후 자동으로 다시 뒤집힘</span>
+              </li>
+              <li class="how-item">
+                <span class="how-key">🔄 버튼</span>
+                <span class="how-action">게임 재시작 (난이도 유지)</span>
+              </li>
+              <li class="how-item">
+                <span class="how-key">승리 조건</span>
+                <span class="how-action">모든 쌍을 맞추면 클리어</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card-divider"></div>
+        <a href="memory.html" class="play-btn btn-memory">카드 게임 플레이</a>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Row 2 -->
+  <div class="row-two">
+
+    <!-- 스네이크 -->
+    <div class="card">
+      <div class="card-bar bar-snake"></div>
+      <div class="card-body">
+        <div class="card-header">
+          <span class="card-icon">🐍</span>
+          <div class="card-header-text">
+            <div class="card-title">스네이크</div>
+            <div class="card-tags">
+              <span class="tag t-green">공간 지각</span>
+              <span class="tag t-orange">반사 신경</span>
+              <span class="tag t-blue">집중력</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-desc">
+          먹이(🍎)를 먹을수록 뱀의 몸이 길어지고 속도가 점점 빨라집니다. 벽이나 자신의 몸에 닿으면 게임 오버. 50점마다 레벨이 올라가며 벽 통과(워프) 모드를 켜면 더 오래 살아남을 수 있습니다.
+        </div>
+
+        <div class="card-how" id="how-snake">
+          <button class="how-toggle" onclick="toggleHow('how-snake')">
+            조작법 <span class="how-arrow">▾</span>
+          </button>
+          <div class="how-body">
+            <ul class="how-list">
+              <li class="how-item">
+                <span class="how-key"><kbd class="kbd">↑↓←→</kbd></span>
+                <span class="how-action">방향 전환</span>
+              </li>
+              <li class="how-item">
+                <span class="how-key"><kbd class="kbd">W</kbd><kbd class="kbd">A</kbd><kbd class="kbd">S</kbd><kbd class="kbd">D</kbd></span>
+                <span class="how-action">방향 전환 (대체 키)</span>
+              </li>
+              <li class="how-item">
+                <span class="how-key"><kbd class="kbd">Space</kbd> / <kbd class="kbd">Enter</kbd></span>
+                <span class="how-action">게임 오버 후 재시작</span>
+              </li>
+              <li class="how-item">
+                <span class="how-key">스와이프</span>
+                <span class="how-action">모바일 터치 조작</span>
+              </li>
+              <li class="how-item">
+                <span class="how-key">워프 토글</span>
+                <span class="how-action">벽 충돌 사망 ↔ 반대편으로 통과</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card-divider"></div>
+        <a href="snake.html" class="play-btn btn-snake">스네이크 플레이</a>
+      </div>
+    </div>
+
+    <!-- 반응속도 -->
+    <div class="card">
+      <div class="card-bar bar-reaction"></div>
+      <div class="card-body">
+        <div class="card-header">
+          <span class="card-icon">⚡</span>
+          <div class="card-header-text">
+            <div class="card-title">반응속도 테스트</div>
+            <div class="card-tags">
+              <span class="tag t-orange">처리 속도</span>
+              <span class="tag t-red">반사 신경</span>
+              <span class="tag t-cyan">집중력</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-desc">
+          회색 대기 화면이 초록으로 바뀌는 순간을 포착해 클릭하세요. 빨간 화면은 예비 신호로, 클릭하면 해당 라운드가 초기화됩니다. 5라운드 반응 시간의 평균·최고·최저를 측정해 ⚡번개급부터 🐢느림까지 등급을 알려줍니다.
+        </div>
+
+        <div class="card-how" id="how-reaction">
+          <button class="how-toggle" onclick="toggleHow('how-reaction')">
+            조작법 <span class="how-arrow">▾</span>
+          </button>
+          <div class="how-body">
+            <ul class="how-list">
+              <li class="how-item">
+                <span class="how-key">클릭 / 탭</span>
+                <span class="how-action">초록 화면에서 반응</span>
+              </li>
+              <li class="how-item">
+                <span class="how-key"><kbd class="kbd">Space</kbd> / <kbd class="kbd">Enter</kbd></span>
+                <span class="how-action">키보드로 반응 (클릭 대체)</span>
+              </li>
+              <li class="how-item">
+                <span class="how-key">빨간 화면</span>
+                <span class="how-action">클릭 시 조기 반응 → 해당 라운드 재시도</span>
+              </li>
+              <li class="how-item">
+                <span class="how-key">등급 기준</span>
+                <span class="how-action">~180ms ⚡ · ~250ms 🥇 · ~350ms 🥈 · 이상 🥉</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card-divider"></div>
+        <a href="reaction.html" class="play-btn btn-reaction">반응속도 테스트</a>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- Footer -->
+<footer>
+  <div class="footer-logo">BRAIN GAMES</div>
+  <div class="footer-copy">브라우저 기반 두뇌 훈련 게임 모음 · 설치 불필요 · 100% 무료</div>
+</footer>
+
+<script>
+  function toggleHow(id) {
+    const el = document.getElementById(id);
+    const isOpen = el.classList.contains('open');
+    // Close all
+    document.querySelectorAll('.card-how').forEach(h => h.classList.remove('open'));
+    // Toggle clicked
+    if (!isOpen) el.classList.add('open');
+  }
+</script>
+
+</body>
+</html>

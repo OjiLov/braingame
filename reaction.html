@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>반응속도 테스트</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #1a0d00;
+      color: #e0e0e0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      user-select: none;
+    }
+
+    .home-btn {
+      position: fixed;
+      top: 14px; left: 14px;
+      z-index: 100;
+      display: flex; align-items: center; gap: 5px;
+      padding: 7px 14px;
+      border-radius: 8px;
+      background: rgba(26,13,0,.85);
+      border: 1px solid #3a2010;
+      color: #aaa;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+      transition: border-color .15s, color .15s;
+    }
+    .home-btn:hover { border-color: #fb923c; color: #fb923c; }
+
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 800;
+      letter-spacing: 3px;
+      margin-bottom: 6px;
+      background: linear-gradient(135deg, #fb923c, #dc2626);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle { color: #4a2d10; font-size: 0.83rem; margin-bottom: 20px; }
+
+    /* Progress dots */
+    .rounds-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .round-dot {
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      background: #2a1a08;
+      border: 2px solid #3a2810;
+      transition: all .2s;
+    }
+    .round-dot.done   { background: #ea580c; border-color: #fb923c; }
+    .round-dot.active { background: transparent; border-color: #fb923c; animation: pulse-dot .8s ease-in-out infinite; }
+
+    @keyframes pulse-dot { 0%,100% { transform: scale(1); } 50% { transform: scale(1.3); } }
+
+    /* Reaction area */
+    #react-area {
+      width: 340px;
+      height: 280px;
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: background .08s;
+      border: 2px solid #2a1a08;
+      margin-bottom: 20px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #react-area.state-idle {
+      background: #1c1208;
+      border-color: #2a1a08;
+    }
+
+    #react-area.state-wait {
+      background: #1c1208;
+      border-color: #3a2810;
+      animation: breathe 2s ease-in-out infinite;
+    }
+
+    @keyframes breathe { 0%,100% { border-color: #3a2810; } 50% { border-color: #4a3820; } }
+
+    #react-area.state-ready {
+      background: #dc2626;
+      border-color: #f87171;
+      cursor: pointer;
+    }
+
+    #react-area.state-go {
+      background: #16a34a;
+      border-color: #4ade80;
+      cursor: pointer;
+      animation: go-flash .1s ease;
+    }
+
+    @keyframes go-flash { from { transform: scale(1.02); } to { transform: scale(1); } }
+
+    #react-area.state-early {
+      background: #92400e;
+      border-color: #fb923c;
+    }
+
+    .area-icon { font-size: 3rem; pointer-events: none; }
+    .area-msg  { font-size: 1rem; font-weight: 700; pointer-events: none; color: rgba(255,255,255,.85); letter-spacing: .5px; }
+    .area-sub  { font-size: 0.78rem; color: rgba(255,255,255,.5); pointer-events: none; }
+
+    /* Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 340px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: #1c1208;
+      border: 1px solid #2a1a08;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-card .num {
+      font-family: 'Courier New', monospace;
+      font-size: 1.3rem;
+      font-weight: 900;
+      color: #fb923c;
+    }
+
+    .stat-card .lbl { font-size: 0.7rem; color: #4a2d10; margin-top: 2px; }
+
+    /* Round history */
+    .history {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 340px;
+      min-height: 28px;
+      margin-bottom: 16px;
+    }
+
+    .history-chip {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: #1c1208;
+      border: 1px solid #3a2810;
+      color: #fb923c;
+    }
+
+    /* Grade banner */
+    .grade-banner {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 18px 28px;
+      border-radius: 14px;
+      background: #1c1208;
+      border: 1px solid #3a2810;
+      width: 340px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .grade-banner.show { display: flex; }
+    .grade-icon { font-size: 2.5rem; }
+    .grade-label { font-size: 1rem; font-weight: 800; color: #fb923c; }
+    .grade-desc  { font-size: 0.8rem; color: #6a4a20; }
+
+    .retry-btn {
+      padding: 11px 28px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, #ea580c, #dc2626);
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity .15s;
+      display: none;
+    }
+    .retry-btn.show { display: block; }
+    .retry-btn:hover { opacity: .88; }
+
+    @media (max-width: 400px) {
+      #react-area, .stats-grid, .history, .grade-banner { width: 290px; }
+    }
+  </style>
+</head>
+<body>
+
+<a href="index.html" class="home-btn">← 홈</a>
+
+<h1>반응속도 테스트</h1>
+<p class="subtitle">초록으로 바뀌는 순간 클릭하세요!</p>
+
+<div class="rounds-bar" id="roundsBar">
+  <div class="round-dot active" id="dot0"></div>
+  <div class="round-dot" id="dot1"></div>
+  <div class="round-dot" id="dot2"></div>
+  <div class="round-dot" id="dot3"></div>
+  <div class="round-dot" id="dot4"></div>
+</div>
+
+<div id="react-area" class="state-idle">
+  <div class="area-icon" id="areaIcon">⚡</div>
+  <div class="area-msg"  id="areaMsg">클릭하여 시작</div>
+  <div class="area-sub"  id="areaSub">5라운드 평균 반응속도 측정</div>
+</div>
+
+<div class="history" id="history"></div>
+
+<div class="stats-grid">
+  <div class="stat-card"><div class="num" id="avgDisplay">--</div><div class="lbl">평균 (ms)</div></div>
+  <div class="stat-card"><div class="num" id="bestDisplay">--</div><div class="lbl">최고 (ms)</div></div>
+  <div class="stat-card"><div class="num" id="worstDisplay">--</div><div class="lbl">최저 (ms)</div></div>
+</div>
+
+<div class="grade-banner" id="gradeBanner">
+  <div class="grade-icon" id="gradeIcon">🏆</div>
+  <div class="grade-label" id="gradeLabel">우수</div>
+  <div class="grade-desc"  id="gradeDesc">평균 반응속도</div>
+</div>
+
+<button class="retry-btn" id="retryBtn" onclick="reset()">다시 테스트</button>
+
+<script>
+  const TOTAL_ROUNDS = 5;
+  let state = 'idle'; // idle | wait | ready | go | done
+  let round = 0, results = [], goTime = null, waitTimer = null;
+
+  const area    = document.getElementById('react-area');
+  const icon    = document.getElementById('areaIcon');
+  const msg     = document.getElementById('areaMsg');
+  const sub     = document.getElementById('areaSub');
+  const history = document.getElementById('history');
+  const gradeBanner = document.getElementById('gradeBanner');
+  const retryBtn    = document.getElementById('retryBtn');
+
+  function setState(s) {
+    state = s;
+    area.className = 'state-' + s;
+    if (s === 'idle') {
+      icon.textContent = '⚡';
+      msg.textContent  = '클릭하여 시작';
+      sub.textContent  = '5라운드 평균 반응속도 측정';
+    } else if (s === 'wait') {
+      icon.textContent = '⏳';
+      msg.textContent  = '기다리세요...';
+      sub.textContent  = '초록으로 바뀌면 클릭!';
+    } else if (s === 'ready') {
+      icon.textContent = '🔴';
+      msg.textContent  = '아직 클릭하지 마세요!';
+      sub.textContent  = '';
+    } else if (s === 'go') {
+      icon.textContent = '🟢';
+      msg.textContent  = '지금 클릭!';
+      sub.textContent  = '';
+    } else if (s === 'early') {
+      icon.textContent = '😬';
+      msg.textContent  = '너무 빨랐어요!';
+      sub.textContent  = '클릭하여 이 라운드 재시도';
+    } else if (s === 'done') {
+      icon.textContent = '🏁';
+      msg.textContent  = '완료!';
+      sub.textContent  = '';
+    }
+  }
+
+  function updateDots() {
+    for (let i = 0; i < TOTAL_ROUNDS; i++) {
+      const dot = document.getElementById('dot' + i);
+      if (i < round)          { dot.className = 'round-dot done'; }
+      else if (i === round)   { dot.className = 'round-dot active'; }
+      else                    { dot.className = 'round-dot'; }
+    }
+  }
+
+  function startRound() {
+    clearTimeout(waitTimer);
+    setState('wait');
+
+    // Random delay 1000–5000ms, with red alert 200ms before
+    const delay = 1000 + Math.random() * 4000;
+
+    waitTimer = setTimeout(() => {
+      setState('ready');
+      waitTimer = setTimeout(() => {
+        setState('go');
+        goTime = performance.now();
+      }, 200);
+    }, delay - 200);
+  }
+
+  function addResult(ms) {
+    results.push(ms);
+    const chip = document.createElement('div');
+    chip.className = 'history-chip';
+    chip.textContent = ms + 'ms';
+    history.appendChild(chip);
+
+    // Update stats
+    const avg  = Math.round(results.reduce((a, b) => a + b, 0) / results.length);
+    const best = Math.min(...results);
+    const worst= Math.max(...results);
+    document.getElementById('avgDisplay').textContent   = avg;
+    document.getElementById('bestDisplay').textContent  = best;
+    document.getElementById('worstDisplay').textContent = worst;
+  }
+
+  function finish() {
+    setState('done');
+    updateDots();
+
+    const avg = Math.round(results.reduce((a, b) => a + b, 0) / results.length);
+    let gradeIcon, gradeLabel, gradeDesc;
+
+    if (avg < 180)       { gradeIcon = '⚡'; gradeLabel = '번개급'; gradeDesc = `평균 ${avg}ms — 놀라운 반응속도!`; }
+    else if (avg < 250)  { gradeIcon = '🥇'; gradeLabel = '우수';   gradeDesc = `평균 ${avg}ms — 뛰어난 반응속도`; }
+    else if (avg < 350)  { gradeIcon = '🥈'; gradeLabel = '보통';   gradeDesc = `평균 ${avg}ms — 평균적인 반응속도`; }
+    else if (avg < 500)  { gradeIcon = '🥉'; gradeLabel = '연습 필요'; gradeDesc = `평균 ${avg}ms — 꾸준히 연습하세요`; }
+    else                 { gradeIcon = '🐢'; gradeLabel = '느림';   gradeDesc = `평균 ${avg}ms — 더 집중해 보세요`; }
+
+    document.getElementById('gradeIcon').textContent  = gradeIcon;
+    document.getElementById('gradeLabel').textContent = gradeLabel;
+    document.getElementById('gradeDesc').textContent  = gradeDesc;
+    gradeBanner.classList.add('show');
+    retryBtn.classList.add('show');
+  }
+
+  function reset() {
+    clearTimeout(waitTimer);
+    round = 0; results = []; goTime = null;
+    history.innerHTML = '';
+    gradeBanner.classList.remove('show');
+    retryBtn.classList.remove('show');
+    document.getElementById('avgDisplay').textContent   = '--';
+    document.getElementById('bestDisplay').textContent  = '--';
+    document.getElementById('worstDisplay').textContent = '--';
+    updateDots();
+    setState('idle');
+  }
+
+  area.addEventListener('click', () => {
+    if (state === 'idle') {
+      updateDots();
+      startRound();
+
+    } else if (state === 'wait' || state === 'ready') {
+      // Too early
+      clearTimeout(waitTimer);
+      setState('early');
+
+    } else if (state === 'go') {
+      const ms = Math.round(performance.now() - goTime);
+      addResult(ms);
+      round++;
+      updateDots();
+      if (round >= TOTAL_ROUNDS) {
+        finish();
+      } else {
+        setTimeout(startRound, 800);
+      }
+
+    } else if (state === 'early') {
+      startRound();
+
+    } else if (state === 'done') {
+      // nothing
+    }
+  });
+
+  // Keyboard space
+  document.addEventListener('keydown', (e) => {
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); area.click(); }
+  });
+</script>
+</body>
+</html>

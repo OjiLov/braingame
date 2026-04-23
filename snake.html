@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>스네이크</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0a1a0f;
+      color: #e0e0e0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      user-select: none;
+    }
+
+    .home-btn {
+      position: fixed;
+      top: 14px; left: 14px;
+      z-index: 100;
+      display: flex; align-items: center; gap: 5px;
+      padding: 7px 14px;
+      border-radius: 8px;
+      background: rgba(10,26,15,.85);
+      border: 1px solid #1a3020;
+      color: #aaa;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+      transition: border-color .15s, color .15s;
+    }
+    .home-btn:hover { border-color: #4ade80; color: #4ade80; }
+
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 800;
+      letter-spacing: 3px;
+      margin-bottom: 6px;
+      background: linear-gradient(135deg, #4ade80, #16a34a);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle { color: #2d4a2d; font-size: 0.83rem; margin-bottom: 18px; }
+
+    /* Panel */
+    .panel {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      background: #0d2010;
+      border: 1px solid #1a3a1a;
+      border-radius: 14px;
+      padding: 12px 22px;
+      margin-bottom: 10px;
+      min-width: 280px;
+    }
+
+    .stat { text-align: center; }
+    .stat-num {
+      font-family: 'Courier New', monospace;
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: #4ade80;
+      letter-spacing: 2px;
+    }
+    .stat-label { font-size: 0.7rem; color: #2d4a2d; margin-top: 1px; }
+
+    /* Options */
+    .options {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .opt-btn {
+      padding: 5px 14px;
+      border-radius: 7px;
+      border: 1px solid #1a3a1a;
+      background: #0d2010;
+      color: #6b6b6b;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .opt-btn.active { background: #16a34a; border-color: #16a34a; color: #fff; }
+    .opt-btn:hover  { border-color: #4ade80; color: #4ade80; }
+
+    /* Canvas */
+    canvas {
+      display: block;
+      border-radius: 12px;
+      border: 2px solid #1a3a1a;
+      background: #060f07;
+    }
+
+    /* Overlay */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      border-radius: 12px;
+      background: rgba(0,0,0,.75);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .overlay-title { font-size: 1.4rem; font-weight: 900; color: #4ade80; }
+    .overlay-sub   { font-size: 0.85rem; color: #888; }
+
+    .start-btn {
+      margin-top: 6px;
+      padding: 11px 28px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: .5px;
+      transition: opacity .15s;
+    }
+    .start-btn:hover { opacity: .88; }
+
+    .canvas-wrap { position: relative; }
+
+    /* Mobile controls */
+    .mobile-pad {
+      display: none;
+      grid-template-columns: repeat(3, 54px);
+      grid-template-rows: repeat(2, 54px);
+      gap: 6px;
+      margin-top: 14px;
+    }
+
+    .pad-btn {
+      width: 54px; height: 54px;
+      border-radius: 10px;
+      border: 1px solid #1a3a1a;
+      background: #0d2010;
+      color: #4ade80;
+      font-size: 1.3rem;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: background .1s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .pad-btn:active { background: #16a34a; }
+
+    @media (pointer: coarse) { .mobile-pad { display: grid; } }
+
+    .best-bar { margin-top: 12px; font-size: 0.73rem; color: #2d4a2d; text-align: center; }
+    .best-bar span { color: #4ade80; }
+  </style>
+</head>
+<body>
+
+<a href="index.html" class="home-btn">← 홈</a>
+
+<h1>스네이크</h1>
+<p class="subtitle">먹이를 먹을수록 빨라집니다</p>
+
+<div class="panel">
+  <div class="stat"><div class="stat-num" id="scoreDisplay">0</div><div class="stat-label">점수</div></div>
+  <div class="stat"><div class="stat-num" id="levelDisplay">1</div><div class="stat-label">레벨</div></div>
+  <div class="stat"><div class="stat-num" id="bestDisplay">0</div><div class="stat-label">최고</div></div>
+</div>
+
+<div class="options">
+  <button class="opt-btn active" id="wallBtn">벽: 충돌 사망</button>
+</div>
+
+<div class="canvas-wrap">
+  <canvas id="canvas" width="420" height="420"></canvas>
+  <div class="overlay" id="overlay">
+    <div class="overlay-title" id="overlayTitle">스네이크</div>
+    <div class="overlay-sub" id="overlaySub">방향키 또는 WASD로 조종</div>
+    <button class="start-btn" onclick="startGame()">시작</button>
+  </div>
+</div>
+
+<div class="mobile-pad">
+  <div></div>
+  <button class="pad-btn" id="padUp"   onclick="padDir(0,-1)">▲</button>
+  <div></div>
+  <button class="pad-btn" id="padLeft" onclick="padDir(-1,0)">◀</button>
+  <button class="pad-btn" id="padDown" onclick="padDir(0,1)">▼</button>
+  <button class="pad-btn" id="padRight"onclick="padDir(1,0)">▶</button>
+</div>
+
+<div class="best-bar" id="bestBar">최고 기록: <span id="bestText">--</span></div>
+
+<script>
+  const CELL = 21;  // canvas 420 / 20 cells
+  const COLS = 20, ROWS = 20;
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+
+  let snake, dir, nextDir, food, score, level, gameLoop, running;
+  let warpWalls = false;
+  let bestScore = 0;
+
+  const SPEEDS = [200, 175, 150, 130, 115, 100, 88, 78, 70, 64, 58];
+
+  function startGame() {
+    document.getElementById('overlay').style.display = 'none';
+    snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
+    dir = { x: 1, y: 0 };
+    nextDir = { x: 1, y: 0 };
+    score = 0; level = 1;
+    running = true;
+    placeFood();
+    updateUI();
+    clearInterval(gameLoop);
+    gameLoop = setInterval(tick, SPEEDS[0]);
+  }
+
+  function tick() {
+    dir = { ...nextDir };
+    const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+    if (warpWalls) {
+      head.x = (head.x + COLS) % COLS;
+      head.y = (head.y + ROWS) % ROWS;
+    } else {
+      if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS) { gameOver(); return; }
+    }
+
+    if (snake.some(s => s.x === head.x && s.y === head.y)) { gameOver(); return; }
+
+    snake.unshift(head);
+
+    if (head.x === food.x && head.y === food.y) {
+      score += level * 10;
+      const newLevel = Math.min(Math.floor(score / 50) + 1, SPEEDS.length);
+      if (newLevel !== level) {
+        level = newLevel;
+        clearInterval(gameLoop);
+        gameLoop = setInterval(tick, SPEEDS[level - 1]);
+      }
+      placeFood();
+      updateUI();
+    } else {
+      snake.pop();
+    }
+
+    draw();
+  }
+
+  function placeFood() {
+    let pos;
+    do { pos = { x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS) }; }
+    while (snake.some(s => s.x === pos.x && s.y === pos.y));
+    food = pos;
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Grid dots
+    ctx.fillStyle = '#0c1f0e';
+    for (let r = 0; r < ROWS; r++)
+      for (let c = 0; c < COLS; c++) {
+        ctx.fillRect(c * CELL + CELL/2 - 1, r * CELL + CELL/2 - 1, 2, 2);
+      }
+
+    // Food
+    ctx.font = `${CELL - 4}px serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🍎', food.x * CELL + CELL/2, food.y * CELL + CELL/2);
+
+    // Snake
+    snake.forEach((seg, i) => {
+      const x = seg.x * CELL + 2, y = seg.y * CELL + 2;
+      const w = CELL - 4, h = CELL - 4;
+      const alpha = i === 0 ? 1 : 0.85 - i * 0.012;
+      ctx.fillStyle = i === 0
+        ? '#4ade80'
+        : `rgba(22,163,74,${Math.max(alpha, 0.3)})`;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 4);
+      ctx.fill();
+    });
+  }
+
+  function gameOver() {
+    running = false;
+    clearInterval(gameLoop);
+    if (score > bestScore) {
+      bestScore = score;
+      document.getElementById('bestDisplay').textContent = bestScore;
+      document.getElementById('bestText').textContent = bestScore + '점';
+    }
+    const overlay = document.getElementById('overlay');
+    overlay.style.display = 'flex';
+    document.getElementById('overlayTitle').textContent = '게임 오버';
+    document.getElementById('overlaySub').textContent = `점수: ${score} · 레벨: ${level}`;
+  }
+
+  function updateUI() {
+    document.getElementById('scoreDisplay').textContent = score;
+    document.getElementById('levelDisplay').textContent = level;
+  }
+
+  function setDir(dx, dy) {
+    if (!running) return;
+    if (dx === -dir.x && dy === -dir.y) return; // no 180
+    nextDir = { x: dx, y: dy };
+  }
+
+  function padDir(dx, dy) { setDir(dx, dy); }
+
+  // Keyboard
+  document.addEventListener('keydown', (e) => {
+    const map = {
+      ArrowUp: [0,-1], ArrowDown: [0,1], ArrowLeft: [-1,0], ArrowRight: [1,0],
+      w: [0,-1], s: [0,1], a: [-1,0], d: [1,0],
+      W: [0,-1], S: [0,1], A: [-1,0], D: [1,0],
+    };
+    if (map[e.key]) { e.preventDefault(); setDir(...map[e.key]); }
+    if ((e.key === 'Enter' || e.key === ' ') && !running) startGame();
+  });
+
+  // Touch swipe
+  let touchStart = null;
+  canvas.addEventListener('touchstart', (e) => { touchStart = e.touches[0]; }, { passive: true });
+  canvas.addEventListener('touchend', (e) => {
+    if (!touchStart) return;
+    const dx = e.changedTouches[0].clientX - touchStart.clientX;
+    const dy = e.changedTouches[0].clientY - touchStart.clientY;
+    if (Math.abs(dx) > Math.abs(dy)) setDir(dx > 0 ? 1 : -1, 0);
+    else setDir(0, dy > 0 ? 1 : -1);
+    touchStart = null;
+  }, { passive: true });
+
+  // Wall toggle
+  document.getElementById('wallBtn').addEventListener('click', () => {
+    warpWalls = !warpWalls;
+    document.getElementById('wallBtn').textContent = warpWalls ? '벽: 통과(워프)' : '벽: 충돌 사망';
+    document.getElementById('wallBtn').classList.toggle('active', warpWalls);
+  });
+
+  // Initial draw
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+</script>
+</body>
+</html>

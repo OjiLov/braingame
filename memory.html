@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>기억력 카드</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0d1a2a;
+      color: #e0e0e0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      user-select: none;
+    }
+
+    /* Home button */
+    .home-btn {
+      position: fixed;
+      top: 14px; left: 14px;
+      z-index: 100;
+      display: flex; align-items: center; gap: 5px;
+      padding: 7px 14px;
+      border-radius: 8px;
+      background: rgba(13,26,42,.85);
+      border: 1px solid #1a3050;
+      color: #aaa;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+      transition: border-color .15s, color .15s;
+    }
+    .home-btn:hover { border-color: #22d3ee; color: #22d3ee; }
+
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      margin-bottom: 6px;
+      background: linear-gradient(135deg, #0891b2, #0d9488);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle { color: #556; font-size: 0.83rem; margin-bottom: 20px; }
+
+    /* Difficulty */
+    .diff-bar { display: flex; gap: 8px; margin-bottom: 16px; }
+
+    .diff-btn {
+      padding: 7px 18px;
+      border-radius: 8px;
+      border: 1px solid #1a3050;
+      background: #0d1e35;
+      color: #aaa;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .diff-btn:hover { border-color: #0891b2; color: #22d3ee; }
+    .diff-btn.active { background: #0891b2; border-color: #0891b2; color: #fff; }
+
+    /* Panel */
+    .panel {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      background: #0d1e35;
+      border: 1px solid #1a3050;
+      border-radius: 14px;
+      padding: 12px 22px;
+      margin-bottom: 14px;
+      min-width: 260px;
+    }
+
+    .stat { text-align: center; }
+    .stat-num {
+      font-family: 'Courier New', monospace;
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: #22d3ee;
+      letter-spacing: 2px;
+    }
+    .stat-label { font-size: 0.7rem; color: #556; margin-top: 1px; }
+
+    .restart-btn {
+      font-size: 1.4rem;
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      border: 1px solid #1a3050;
+      background: #0d1e35;
+      cursor: pointer;
+      transition: background .12s;
+    }
+    .restart-btn:hover { background: #0891b2; border-color: #0891b2; }
+
+    /* Card grid */
+    .grid-wrap { overflow: auto; max-width: 98vw; }
+
+    #card-grid {
+      display: grid;
+      gap: 10px;
+      padding: 16px;
+      background: #0d1e35;
+      border: 1px solid #1a3050;
+      border-radius: 16px;
+    }
+
+    /* Card */
+    .card-wrap {
+      perspective: 600px;
+    }
+
+    .card-inner {
+      width: 70px; height: 70px;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform .35s ease;
+      cursor: pointer;
+    }
+
+    .card-inner.flipped  { transform: rotateY(180deg); }
+    .card-inner.matched  { transform: rotateY(180deg); cursor: default; }
+
+    .card-front, .card-back {
+      position: absolute; inset: 0;
+      border-radius: 10px;
+      backface-visibility: hidden;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .card-front {
+      background: #0e2a45;
+      border: 2px solid #1a4060;
+    }
+
+    .card-front::after {
+      content: '?';
+      font-size: 1.4rem;
+      color: #1a4060;
+      font-weight: 900;
+    }
+
+    .card-back {
+      background: #0a2030;
+      border: 2px solid #0891b2;
+      transform: rotateY(180deg);
+      font-size: 2rem;
+    }
+
+    .card-inner.matched .card-back {
+      border-color: #0d9488;
+      background: #0a2520;
+      box-shadow: 0 0 14px rgba(13,148,136,.35);
+    }
+
+    /* Status */
+    #status {
+      height: 26px;
+      margin-top: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-align: center;
+    }
+    #status.win { color: #34d399; }
+
+    /* Best */
+    .best-bar { margin-top: 12px; font-size: 0.73rem; color: #334; text-align: center; }
+    .best-bar span { color: #22d3ee; }
+  </style>
+</head>
+<body>
+
+<a href="index.html" class="home-btn">← 홈</a>
+
+<h1>기억력 카드</h1>
+<p class="subtitle">카드 쌍을 모두 맞추세요</p>
+
+<div class="diff-bar">
+  <button class="diff-btn active" data-d="easy">쉬움</button>
+  <button class="diff-btn" data-d="normal">보통</button>
+  <button class="diff-btn" data-d="hard">어려움</button>
+</div>
+
+<div class="panel">
+  <div class="stat"><div class="stat-num" id="movesDisplay">000</div><div class="stat-label">이동 횟수</div></div>
+  <button class="restart-btn" id="restartBtn" title="다시 시작">🔄</button>
+  <div class="stat"><div class="stat-num" id="timerDisplay">000</div><div class="stat-label">초</div></div>
+</div>
+
+<div class="grid-wrap">
+  <div id="card-grid"></div>
+</div>
+
+<div id="status"></div>
+<div class="best-bar" id="bestBar"></div>
+
+<script>
+  const EMOJIS = ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐸',
+                  '🦋','🐝','🐙','🦀','🐳','🦄','🐲','🦉','🌸','🍀','⭐','🌈'];
+
+  const PRESETS = {
+    easy:   { cols: 4, rows: 3 },
+    normal: { cols: 4, rows: 4 },
+    hard:   { cols: 6, rows: 5 },
+  };
+
+  let diff = 'easy';
+  let cards = [], flipped = [], matched = 0, moves = 0;
+  let locked = false, started = false;
+  let timerVal = 0, timerInt = null;
+  const best = { easy: null, normal: null, hard: null };
+
+  function init() {
+    clearInterval(timerInt);
+    timerVal = 0; moves = 0; matched = 0; flipped = []; locked = false; started = false;
+    updateMoves(); updateTimer();
+    document.getElementById('status').textContent = '';
+    document.getElementById('status').className = '';
+
+    const { cols, rows } = PRESETS[diff];
+    const total = cols * rows;
+    const pairsNeeded = total / 2;
+    const pool = [...EMOJIS].slice(0, pairsNeeded);
+    const deck = shuffle([...pool, ...pool]);
+
+    const grid = document.getElementById('card-grid');
+    grid.style.gridTemplateColumns = `repeat(${cols}, 70px)`;
+    grid.innerHTML = '';
+
+    cards = deck.map((emoji, i) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'card-wrap';
+      const inner = document.createElement('div');
+      inner.className = 'card-inner';
+      inner.innerHTML = `<div class="card-front"></div><div class="card-back">${emoji}</div>`;
+      inner.dataset.emoji = emoji;
+      inner.dataset.idx = i;
+      inner.addEventListener('click', () => onCardClick(inner));
+      wrap.appendChild(inner);
+      grid.appendChild(wrap);
+      return inner;
+    });
+  }
+
+  function onCardClick(card) {
+    if (locked || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+    if (!started) { started = true; startTimer(); }
+
+    card.classList.add('flipped');
+    flipped.push(card);
+
+    if (flipped.length === 2) {
+      locked = true;
+      moves++;
+      updateMoves();
+
+      const [a, b] = flipped;
+      if (a.dataset.emoji === b.dataset.emoji) {
+        a.classList.add('matched'); b.classList.add('matched');
+        matched++;
+        flipped = [];
+        locked = false;
+        const { cols, rows } = PRESETS[diff];
+        if (matched === (cols * rows) / 2) onWin();
+      } else {
+        setTimeout(() => {
+          a.classList.remove('flipped'); b.classList.remove('flipped');
+          flipped = []; locked = false;
+        }, 800);
+      }
+    }
+  }
+
+  function onWin() {
+    clearInterval(timerInt);
+    const el = document.getElementById('status');
+    el.textContent = `클리어! ${moves}번 이동 · ${timerVal}초`;
+    el.className = 'win';
+    if (best[diff] === null || timerVal < best[diff]) best[diff] = timerVal;
+    updateBest();
+  }
+
+  function startTimer() {
+    timerInt = setInterval(() => { timerVal = Math.min(timerVal + 1, 999); updateTimer(); }, 1000);
+  }
+
+  function updateMoves() {
+    document.getElementById('movesDisplay').textContent = String(moves).padStart(3, '0');
+  }
+
+  function updateTimer() {
+    document.getElementById('timerDisplay').textContent = String(timerVal).padStart(3, '0');
+  }
+
+  function updateBest() {
+    const labels = ['쉬움','보통','어려움'];
+    const keys   = ['easy','normal','hard'];
+    document.getElementById('bestBar').innerHTML =
+      '최고 기록 — ' + keys.map((k,i) => `${labels[i]}: <span>${best[k] !== null ? best[k]+'s' : '--'}</span>`).join(' &nbsp;|&nbsp; ');
+  }
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  // Difficulty buttons
+  document.querySelectorAll('.diff-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      diff = btn.dataset.d;
+      document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      init();
+    });
+  });
+
+  document.getElementById('restartBtn').addEventListener('click', init);
+
+  updateBest();
+  init();
+</script>
+</body>
+</html>
